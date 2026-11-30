@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"net/http"
+	"slices"
+	"strconv"
 	"time"
 
 	"github.com/dyrachoq/rag-golang-with-ai/internal/model"
@@ -48,6 +50,23 @@ func GetReminders(c *gin.Context) {
 	c.IndentedJSON(http.StatusOK, reminders)
 }
 
+func GetreminerByID(c *gin.Context) {
+	idStr := c.Param("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		c.IndentedJSON(http.StatusBadRequest, gin.H{"message": "invalid id"})
+		return
+	}
+
+	for _, a := range reminders {
+		if a.ID == id {
+			c.IndentedJSON(http.StatusOK, a)
+			return
+		}
+	}
+	c.IndentedJSON(http.StatusNotFound, gin.H{"message": "reminder not found"})
+}
+
 func PostReminder(c *gin.Context) {
 	var newReminder model.Reminder
 	if err := c.BindJSON(&newReminder); err != nil {
@@ -56,4 +75,22 @@ func PostReminder(c *gin.Context) {
 
 	reminders = append(reminders, newReminder)
 	c.IndentedJSON(http.StatusOK, newReminder)
+}
+
+func DeleteReminer(c *gin.Context) {
+	idStr := c.Param("id")
+	id, err := strconv.Atoi(idStr)
+
+	if err != nil {
+		c.IndentedJSON(http.StatusBadRequest, gin.H{"message": "invalid id"})
+		return
+	}
+	for i, a := range reminders {
+		if a.ID == id {
+			reminders = slices.Delete(reminders, i, i+1)
+			c.IndentedJSON(http.StatusOK, gin.H{"message": "reminder deleted"})
+			return
+		}
+	}
+	c.IndentedJSON(http.StatusNotFound, gin.H{"message": "reminder not found"})
 }
